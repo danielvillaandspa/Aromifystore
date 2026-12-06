@@ -558,3 +558,8 @@ document.addEventListener("DOMContentLoaded", () => {
   router();
   if(location.hash==='#fragrances-section') document.getElementById('fragrances-section')?.scrollIntoView();
 });
+
+// Optional seasonal decoration: never block the storefront or the offline SEO build.
+if (!window.__build) {
+  import('./winter-2027.js?v=20261206').then(({ mountWinter }) => mountWinter()).catch(() => {});
+}
