@@ -119,3 +119,10 @@ html.aw-paused .aw-snow {display:none}
   timer=win.setInterval(refresh, 15000);
   doc.addEventListener('visibilitychange',refresh);
 }
+
+// Also boot when loaded directly from a homepage, independently of the main app.
+if (typeof document !== 'undefined') {
+  const boot = () => mountWinter(document);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+}
