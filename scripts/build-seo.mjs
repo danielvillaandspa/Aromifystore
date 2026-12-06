@@ -55,8 +55,8 @@ for(const route of routes)for(const lang of ['he','ar','en']) {
  if(p)graph.push({'@type':'Product',name:p.t[lang].name,description:p.t[lang].description,image:p.images.map(i=>'https://shoparomify.store/'+i),sku:p.id,url});
  addHead(d,{domain:'shoparomify.store',url,title:meta.title,description:meta.description,lang,alternates:Object.fromEntries(['he','ar','en','x-default'].map(l=>[l,'https://shoparomify.store'+seo.pageUrl(r,l==='x-default'?'he':l,slug)])),image:'https://shoparomify.store/'+meta.image,graph});
  // Cache-bust changed scripts so older cached modules cannot reset the page language.
- d.querySelector('script[type="module"]').src='assets/js/seo-app.js?v=20261206-winter';
- if(r==='home'){const winter=d.createElement('script');winter.type='module';winter.src='assets/js/winter-2027.js?v=20261206';d.body.append(winter);}
+ d.querySelector('script[type="module"]').src='assets/js/seo-app.js?v=20261206-luxury';
+ if(r==='home'){const winter=d.createElement('script');winter.type='module';winter.src='assets/js/winter-2027.js?v=20261206-luxury';d.body.append(winter);}
  fs.writeFileSync(path.join(store,file==='/'?'index.html':file.slice(1)),dom.serialize());urls.push(url);w.close();
 }
 saveSitemap(store,'shoparomify.store',urls);

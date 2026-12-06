@@ -58,7 +58,10 @@ for (const [id, key] of Object.entries({
 const items = () => Object.entries(readCart()).map(([id, quantity]) => ({ id, quantity }));
 
 function orderLink(lines, reference) {
-  const message = [copy.greeting, ...lines, reference ? `${copy.reference} ${reference}` : ''].filter(Boolean).join('\n');
+  let giftNote = '';
+  try { giftNote = (sessionStorage.getItem('aromify-gift-note') || '').trim().slice(0,240); } catch {}
+  const noteLabel = {he:'ברכת מתנה',ar:'رسالة الهدية',en:'Gift message'}[language];
+  const message = [copy.greeting, ...lines, reference ? `${copy.reference} ${reference}` : '', giftNote ? `${noteLabel}: ${giftNote}` : ''].filter(Boolean).join('\n');
   byId('order').href = `https://wa.me/${CONTACT.whatsappNumber}?text=${encodeURIComponent(message)}`;
   byId('order').hidden = false;
 }

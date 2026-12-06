@@ -1,128 +1,81 @@
-// Seasonal enhancement, isolated from store and checkout logic.
-export function winterState(now = Date.now()) {
-  const starts = Date.parse('2026-12-01T00:00:00+02:00');
-  const newYear = Date.parse('2027-01-01T00:00:00+02:00');
-  const ends = Date.parse('2027-01-08T00:00:00+02:00');
-  const minutes = Math.max(0, Math.ceil((newYear - now) / 60000));
-  return { active: now >= starts && now < ends, newYear: now >= newYear, days: Math.floor(minutes / 1440), hours: Math.floor(minutes % 1440 / 60), minutes: minutes % 60 };
+import {products,fragranceGroups} from './data/catalog.js';
+import {CONTACT} from './data/config.js';
+import {activeOffer,effectivePrice} from './offers.js';
+import {readCart,setQuantity,maxQuantity} from './cart-state.js';
+import {apiConfigured,getPrices,money} from './store-api.js';
+
+export function winterState(now=Date.now()){const start=Date.parse('2026-12-01T00:00:00+02:00'),end=Date.parse('2027-01-08T00:00:00+02:00'),christmas=Date.parse('2026-12-25T00:00:00+02:00'),newYear=Date.parse('2027-01-01T00:00:00+02:00');const target=now<christmas?christmas:newYear;const m=Math.max(0,Math.ceil((target-now)/60000));return{active:now>=start&&now<end,christmas:now<christmas,newYear:now>=newYear,days:Math.floor(m/1440),hours:Math.floor(m%1440/60),minutes:m%60}}
+
+export function mountWinter(doc=document){
+ const w=doc.defaultView,root=doc.documentElement;
+ if(!winterState().active||root.classList.contains('ah-active')||!doc.querySelector('#site-header'))return;
+ const lang=['ar','he','en'].includes(root.lang)?root.lang:'he';
+ const l={
+ en:{season:'THE HOLIDAY EDIT · 2027',headline:'Scent the season with warmth.',sub:'Thoughtfully chosen fragrance for the spaces and people you love.',shop:'Shop holiday collection',christmas:'Christmas countdown',newyear:'New Year countdown',happy:'Happy New Year',delivery:'Ask us about holiday delivery and gift wrapping',categories:'Find a gift for every space',cat:['Home fragrance','Luxury bundles','Winter scent inspiration','Car fragrances'],featured:'Holiday favourites',featuredSub:'Discover our real collection and current offers.',add:'Add to cart',gift:'Build your holiday gift box',giftSub:'Tell us your preferences and we’ll confirm availability, wrapping and the final price.',box:'1 · Choose a box style',styles:['Pine & champagne','Ivory & gold','Cranberry ribbon'],scents:'2 · Choose 2–3 fragrances',note:'3 · Personal gift note',request:'Request your gift box on WhatsApp',choose:'Select two or three scents.',trust:['Gift wrapping enquiries','Delivery confirmation','Help choosing fragrances','Direct customer support'],gallery:'Explore the Aromify collection',gallerySub:'A closer look at our actual products.',cart:'Your bag',close:'Close',empty:'Your bag is empty.',total:'Products subtotal',checkout:'Review cart & checkout',shipping:'Shipping and delivery are confirmed by the store.',giftMessage:'Add a Christmas gift message',search:'Search products',searchPlaceholder:'Find a diffuser or fragrance',pause:'Pause snow',play:'Play snow',offers:'Current offer',home:'Home',office:'Office',commercial:'Business',car:'Car',minus:'Decrease quantity',plus:'Increase quantity',messagePlaceholder:'Write a note for your recipient',added:'Added to bag',fail:'Could not save your selection.',remove:'Remove',days:'d',hours:'h',minutes:'m'},
+ ar:{season:'تشكيلة الأعياد · 2027',headline:'عطّر الموسم بدفءٍ لا يُنسى',sub:'روائح مختارة بعناية للأماكن والأشخاص الذين تحبهم.',shop:'تسوّق تشكيلة الأعياد',christmas:'العد التنازلي للكريسماس',newyear:'العد التنازلي لرأس السنة',happy:'كل عام وأنتم بخير',delivery:'اسألنا عن توصيل الأعياد وتغليف الهدايا',categories:'هدية تناسب كل مكان',cat:['عطور المنزل','باقات فاخرة','روائح مستوحاة من الشتاء','عطور السيارة'],featured:'مختارات الأعياد',featuredSub:'اكتشف تشكيلتنا الحقيقية وعروضنا الحالية.',add:'أضف إلى السلة',gift:'صمّم صندوق هديتك',giftSub:'اختر تفضيلاتك وسنؤكد التوفر والتغليف والسعر النهائي.',box:'1 · اختر نمط الصندوق',styles:['أخضر وذهبي','عاجي وذهبي','شريط عنابي'],scents:'2 · اختر رائحتين أو ثلاثًا',note:'3 · أضف رسالة شخصية',request:'اطلب صندوق هديتك عبر واتساب',choose:'اختر رائحتين أو ثلاثًا.',trust:['استفسار عن تغليف الهدايا','تأكيد موعد التوصيل','مساعدة باختيار الروائح','دعم مباشر للعملاء'],gallery:'تعرّف على تشكيلة أروميفاي',gallerySub:'نظرة أقرب على منتجاتنا الحقيقية.',cart:'سلة التسوّق',close:'إغلاق',empty:'سلتك فارغة.',total:'مجموع المنتجات',checkout:'مراجعة السلة وإتمام الطلب',shipping:'يؤكد المتجر تكلفة وموعد التوصيل.',giftMessage:'أضف رسالة هدية للكريسماس',search:'البحث عن المنتجات',searchPlaceholder:'ابحث عن جهاز تعطير أو رائحة',pause:'إيقاف الثلج',play:'تشغيل الثلج',offers:'عرض حالي',home:'المنزل',office:'المكتب',commercial:'الأعمال',car:'السيارة',minus:'تقليل الكمية',plus:'زيادة الكمية',messagePlaceholder:'اكتب رسالة لمستلم الهدية',added:'تمت الإضافة للسلة',fail:'تعذّر حفظ الاختيار.',remove:'إزالة',days:'ي',hours:'س',minutes:'د'},
+ he:{season:'קולקציית החגים · 2027',headline:'ממלאים את העונה בניחוח חמים',sub:'ניחוחות שנבחרו בקפידה למקומות ולאנשים שאתם אוהבים.',shop:'לקולקציית החגים',christmas:'ספירה לאחור לחג המולד',newyear:'ספירה לאחור לשנה החדשה',happy:'שנה טובה!',delivery:'שאלו אותנו על משלוחי חג ואריזת מתנה',categories:'מתנה לכל חלל',cat:['ניחוחות לבית','מארזי יוקרה','השראת ניחוחות חורף','ניחוחות לרכב'],featured:'הבחירות שלנו לחג',featuredSub:'גלו את הקולקציה והמבצעים שלנו.',add:'הוספה לסל',gift:'בנו מארז מתנה אישי',giftSub:'בחרו העדפות ונאשר זמינות, אריזה ומחיר סופי.',box:'1 · בחירת סגנון מארז',styles:['ירוק וזהב','שנהב וזהב','סרט בורדו'],scents:'2 · בחירת 2–3 ניחוחות',note:'3 · ברכה אישית',request:'בקשת מארז בוואטסאפ',choose:'בחרו שניים או שלושה ניחוחות.',trust:['בירור אריזת מתנה','אישור מועד משלוח','עזרה בבחירת ניחוחות','שירות לקוחות ישיר'],gallery:'גלו את קולקציית Aromify',gallerySub:'מבט מקרוב על המוצרים שלנו.',cart:'סל הקניות',close:'סגירה',empty:'הסל ריק.',total:'סכום מוצרים',checkout:'לסל ולהשלמת ההזמנה',shipping:'עלות ומועד המשלוח יאושרו מול החנות.',giftMessage:'הוספת ברכת חג למתנה',search:'חיפוש מוצרים',searchPlaceholder:'חיפוש מכשיר ריח או ניחוח',pause:'עצירת שלג',play:'הפעלת שלג',offers:'מבצע נוכחי',home:'בית',office:'משרד',commercial:'עסק',car:'רכב',minus:'הפחתת כמות',plus:'הגדלת כמות',messagePlaceholder:'כתבו ברכה אישית',added:'נוסף לסל',fail:'לא ניתן לשמור את הבחירה.',remove:'הסרה',days:'י',hours:'ש',minutes:'ד'}
+ }[lang];
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const suffix=lang==='he'?'':'-'+lang,home=lang==='he'?'/':'/index'+suffix+'.html',offers='/offers'+suffix+'.html',all='/products'+suffix+'.html',cart='/cart.html?lang='+lang;
+ const link=p=>'/product-'+p.slug+suffix+'.html',pic=(p,i=0)=>'/'+(p.images[i]||p.images[0]),by=id=>products.find(p=>p.id===id);
+ const el=(tag,cls)=>{const e=doc.createElement(tag);if(cls)e.className=cls;return e};
+ const style=el('link');style.rel='stylesheet';style.href='/assets/css/holiday-luxury.css?v=20261206b';doc.head.append(style);
+ const hero=doc.querySelector('#view-home .hero'), header=doc.querySelector('#site-header');
+ root.classList.add('ah-active');
+ const tree=`<svg class="ah-tree" viewBox="0 0 180 240" aria-hidden="true" focusable="false"><defs><linearGradient id="ah-tree-green"><stop stop-color="#426f53"/><stop offset="1" stop-color="#173e2c"/></linearGradient></defs><ellipse cx="90" cy="228" rx="79" ry="9" fill="#152d26" opacity=".5"/><rect x="82" y="187" width="16" height="34" fill="#8e6947"/><path d="M90 16 48 81h19L31 128h23L12 191h156l-42-63h23l-36-47h19Z" fill="url(#ah-tree-green)" stroke="#90a68b" stroke-width="1.2"/><path d="M51 81q38 25 78 0M35 128q55 35 110 0M23 173q68 30 134 0" fill="none" stroke="#dfba70" stroke-width="2.5"/><g fill="#f4d89a"><circle cx="70" cy="70" r="4"/><circle cx="110" cy="91" r="5"/><circle cx="56" cy="115" r="4"/><circle cx="102" cy="134" r="4"/><circle cx="136" cy="157" r="5"/><circle cx="63" cy="169" r="4"/><circle cx="88" cy="187" r="5"/></g><g fill="#9b3c48"><circle cx="84" cy="104" r="5"/><circle cx="114" cy="167" r="5"/><circle cx="43" cy="150" r="5"/></g><path d="m90 1 5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1Z" fill="#e9c777"/><rect x="18" y="200" width="46" height="29" rx="2" fill="#c89d54"/><path d="M41 200v29M18 212h46" stroke="#f9eed8" stroke-width="3"/><rect x="119" y="207" width="40" height="23" rx="2" fill="#7a1f2b"/><path d="M139 207v23M119 216h40" stroke="#e6c58c" stroke-width="3"/></svg>`;
+ const notice=el('div','ah-announcement');
+ notice.innerHTML=`<span>${esc(l.delivery)}</span><strong data-ah-countdown></strong>`;
+ const main=doc.querySelector('main');
+ const originalNav=header.querySelector(".nav-links");
+ const holidayNav=el("nav","nav-links ah-nav");holidayNav.setAttribute("aria-label",l.season);
+ holidayNav.innerHTML=[[all,{en:"Shop all",ar:"كل المنتجات",he:"כל המוצרים"}[lang]],[offers,l.cat[1]],[home+"#fragrances-section",l.cat[2]],[home+"#ah-gift-builder",l.gift]].map(([href,label])=>`<a class="nav-link" href="${href}">${esc(label)}</a>`).join("");
+ if(originalNav){originalNav.classList.add("ah-original-nav");originalNav.after(holidayNav)}
+ holidayNav.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||!a.hash)return;const section=doc.getElementById(a.hash.slice(1));if(section&&doc.querySelector('#view-home.active')){e.preventDefault();section.scrollIntoView({block:'start'});}});
+ if(main)main.prepend(notice);
+ let timer=0,paused=false,shell=null,drawer=null,sticky=null,originalHidden=false,prices={};
+ const nodes=[];
+ const count=()=>{const s=winterState();if(!s.active){cleanup();return}notice.querySelector('[data-ah-countdown]').textContent=s.newYear?l.happy:`${s.christmas?l.christmas:l.newyear} · ${s.days}${l.days} ${String(s.hours).padStart(2,'0')}${l.hours} ${String(s.minutes).padStart(2,'0')}${l.minutes}`;};
+ const price=p=>prices[p.id]??Math.round(effectivePrice(p)*100);
+ const card=p=>`<article class="ah-card"><a class="ah-media" href="${link(p)}"><img class="ah-main" src="${pic(p)}" alt="${esc(p.t[lang].name)}" loading="lazy" width="300" height="375">${p.images[1]?`<img class="ah-alt" src="${pic(p,1)}" alt="" loading="lazy" width="300" height="375">`:''}${activeOffer(p)?`<span class="ah-tag">${esc(l.offers)}</span>`:''}</a><div class="ah-card-body"><h3><a href="${link(p)}">${esc(p.t[lang].name)}</a></h3><p>${esc(l[p.category]||'')}</p><bdi class="ah-price" data-live-price="${p.id}">${money(price(p))}</bdi><button class="ah-button" type="button" data-cart-add="${p.id}">${esc(l.add)}</button></div></article>`;
+ if(hero){
+ const chosen=[by('p1'),by('p4'),by('p3'),by('p7')].filter(Boolean);
+ const scents=fragranceGroups.flatMap(g=>g.items).filter(s=>['Royal Oud','Tom Ford Tobacco Vanille','Vanilla Black','Black Pepper & Amber','Chocolate','Jasmine'].includes(s.en));
+ shell=el('div','ah-shell');
+ shell.innerHTML=`<section class="ah-hero"><div class="ah-hero-copy"><p class="ah-eyebrow">${esc(l.season)}</p><h1 class="ah-headline">${esc(l.headline)}</h1><p>${esc(l.sub)}</p><a class="ah-button" href="${offers}">${esc(l.shop)}</a></div><div class="ah-art"><div class="ah-orbit"></div><img src="/assets/images/products/commercial-5.png" alt="${esc(by('p3').t[lang].name)}" width="576" height="433" fetchpriority="high">${tree}</div><div class="ah-snow" aria-hidden="true"></div><button type="button" class="ah-pause">${esc(l.pause)}</button></section>
+ <section class="ah-section"><p class="ah-eyebrow">${esc(l.season)}</p><h2 class="ah-section-title">${esc(l.categories)}</h2><div class="ah-grid">${[by('p4'),by('p3'),by('p1'),by('p7')].map((p,i)=>`<a class="ah-category" href="${[link(p),offers,home+'#fragrances-section',link(p)][i]}"><img src="${pic(p)}" alt="" loading="lazy" width="320" height="230"><span>${esc(l.cat[i])}</span></a>`).join('')}</div></section>
+ <section class="ah-section"><h2 class="ah-section-title">${esc(l.featured)}</h2><p class="ah-sub">${esc(l.featuredSub)}</p><div class="ah-grid">${chosen.map(card).join('')}</div></section>
+ <section class="ah-gift" id="ah-gift-builder"><div class="ah-section"><h2 class="ah-section-title">${esc(l.gift)}</h2><p class="ah-sub">${esc(l.giftSub)}</p><form data-ah-gift><div class="ah-steps"><fieldset class="ah-step"><legend>${esc(l.box)}</legend>${l.styles.map((s,i)=>`<label><input type="radio" name="box" value="${i}" ${i===0?'checked':''}>${esc(s)}</label>`).join('')}</fieldset><fieldset class="ah-step"><legend>${esc(l.scents)}</legend>${scents.map((s,i)=>`<label><input type="checkbox" name="scent" value="${i}">${esc(s[lang])}</label>`).join('')}</fieldset><fieldset class="ah-step"><legend>${esc(l.note)}</legend><textarea name="note" maxlength="240" aria-label="${esc(l.note)}" placeholder="${esc(l.messagePlaceholder)}"></textarea></fieldset></div><p class="ah-note" role="status" data-ah-gift-status></p><button class="ah-button" type="submit">${esc(l.request)}</button></form></div></section>
+ <div class="ah-trust">${l.trust.map((x,i)=>`<div><span aria-hidden="true">${['◇','◷','✧','♡'][i]}</span><strong>${esc(x)}</strong></div>`).join('')}</div>
+ <section class="ah-section"><h2 class="ah-section-title">${esc(l.gallery)}</h2><p class="ah-sub">${esc(l.gallerySub)}</p><div class="ah-grid">${chosen.map(p=>`<a class="ah-category" href="${link(p)}"><img src="${pic(p,1)}" alt="${esc(p.t[lang].name)}" loading="lazy" width="320" height="230"></a>`).join('')}</div></section>`;
+ originalHidden=hero.hidden;hero.hidden=true;hero.style.display='none';hero.before(shell);
+ const oldGrid=doc.querySelector('#view-home .collection-block');if(oldGrid){nodes.push([oldGrid,oldGrid.style.display]);oldGrid.style.display='none'}
+ const snow=shell.querySelector('.ah-snow');for(let i=0;i<16;i++){const f=el('span','ah-flake');f.style.cssText=`--x:${i*43%100}%;--size:${2+i%4}px;--speed:${8+i%6}s;--delay:-${i*.9}s`;snow.append(f)}
+ const pause=shell.querySelector('.ah-pause');pause.addEventListener('click',()=>{paused=!paused;snow.hidden=paused;snow.style.display=paused?'none':'';pause.textContent=paused?l.play:l.pause;pause.setAttribute('aria-pressed',String(paused))});
+ const form=shell.querySelector('[data-ah-gift]');form.addEventListener('change',()=>{const inputs=[...form.querySelectorAll('[name=scent]')];const n=inputs.filter(x=>x.checked).length;inputs.forEach(x=>x.disabled=!x.checked&&n>=3)});
+ form.addEventListener('submit',e=>{e.preventDefault();const fd=new w.FormData(form),selected=fd.getAll('scent').map(i=>scents[Number(i)]?.[lang]).filter(Boolean),status=form.querySelector('[data-ah-gift-status]');if(selected.length<2||selected.length>3){status.textContent=l.choose;return}status.textContent='';const msg=[l.gift,l.styles[Number(fd.get('box'))],selected.join(', '),String(fd.get('note')||'').trim()].filter(Boolean).join('\n');w.open('https://wa.me/'+CONTACT.whatsappNumber+'?text='+encodeURIComponent(msg),'_blank','noopener')});
+ }
+ // Native dialog supplies modal focus management and Escape support; checkout remains the existing cart page.
+ drawer=el('dialog','ah-drawer');drawer.setAttribute('aria-labelledby','ah-cart-title');
+ drawer.innerHTML=`<div class="ah-drawer-header"><h2 id="ah-cart-title">${esc(l.cart)}</h2><button class="ah-close" type="button" aria-label="${esc(l.close)}">×</button></div><div class="ah-drawer-content"><div data-ah-items></div><div class="ah-drawer-total"><span>${esc(l.total)}</span><bdi data-ah-total></bdi></div><p class="ah-note">${esc(l.shipping)}</p><label><input type="checkbox" data-ah-gift-check> ${esc(l.giftMessage)}</label><textarea data-ah-gift-note hidden maxlength="240" aria-label="${esc(l.giftMessage)}" placeholder="${esc(l.messagePlaceholder)}"></textarea><a class="ah-button" href="${cart}">${esc(l.checkout)}</a><p class="ah-note" data-ah-cart-status role="status"></p></div>`;
+ doc.body.append(drawer);drawer.querySelector('.ah-close').onclick=()=>drawer.close();
+ const giftCheck=drawer.querySelector('[data-ah-gift-check]'),giftNote=drawer.querySelector('[data-ah-gift-note]');
+ try{const saved=w.sessionStorage.getItem('aromify-gift-note')||'';giftCheck.checked=!!saved;giftNote.hidden=!saved;giftNote.value=saved}catch{}
+ function saveNote(){giftNote.hidden=!giftCheck.checked;try{w.sessionStorage.setItem('aromify-gift-note',giftCheck.checked?giftNote.value.trim().slice(0,240):'')}catch{}}
+ giftCheck.addEventListener('change',saveNote);giftNote.addEventListener('input',saveNote);
+ function draw(){const entries=Object.entries(readCart());drawer.querySelector('[data-ah-items]').innerHTML=entries.length?entries.map(([id,q])=>{const p=by(id);if(!p)return'';return`<div class="ah-line"><img src="${pic(p)}" alt="" width="72" height="85"><div><strong>${esc(p.t[lang].name)}</strong><bdi>${money(price(p)*q)}</bdi><div class="ah-quantity"><button type="button" data-ah-change="${id}" data-delta="-1" aria-label="${esc(l.minus)}">−</button><span>${q}</span><button type="button" data-ah-change="${id}" data-delta="1" aria-label="${esc(l.plus)}" ${q>=maxQuantity?'disabled':''}>+</button><button type="button" data-ah-change="${id}" data-delta="remove" aria-label="${esc(l.remove)}">×</button></div></div></div>`}).join(''):`<p>${esc(l.empty)}</p>`;drawer.querySelector('[data-ah-total]').textContent=money(entries.reduce((n,[id,q])=>n+(by(id)?price(by(id))*q:0),0));if(shell)shell.querySelectorAll('[data-live-price]').forEach(e=>{const p=by(e.dataset.livePrice);if(p)e.textContent=money(price(p))});if(sticky){const p=by(sticky.dataset.product);if(p)sticky.querySelector('bdi').textContent=money(price(p))}}
+ drawer.addEventListener('click',e=>{if(e.target===drawer){const r=drawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)drawer.close()}const b=e.target.closest('[data-ah-change]');if(!b)return;const id=b.dataset.ahChange,q=readCart()[id]||0,next=b.dataset.delta==='remove'?0:Math.max(0,Math.min(maxQuantity,q+Number(b.dataset.delta)));if(!setQuantity(id,next))drawer.querySelector('[data-ah-cart-status]').textContent=l.fail});
+ const openCart=()=>{draw();if(typeof drawer.showModal==='function'&&!drawer.open)drawer.showModal();else if(!drawer.open)w.location.href=cart};
+ const cartTrigger=header.querySelector('.store-cart-link');function onCart(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();openCart()}if(cartTrigger)cartTrigger.addEventListener('click',onCart);
+ function onAdd(e){const b=e.target.closest('button[data-cart-add]');if(!b||b.disabled)return;const id=b.dataset.cartAdd,old=readCart()[id]||0;w.setTimeout(()=>{if((readCart()[id]||0)>old)openCart()},0)}
+ doc.addEventListener('click',onAdd,true);doc.addEventListener('aromify-cart-change',draw);w.addEventListener('storage',draw);
+ const search=el('button','ah-button secondary');search.type='button';search.textContent='⌕';search.setAttribute('aria-label',l.search);search.style.cssText='min-width:40px;padding:6px;font-size:22px;min-height:40px';if(cartTrigger)cartTrigger.before(search);
+ const searchDialog=el('dialog','ah-drawer');searchDialog.setAttribute('aria-label',l.search);searchDialog.innerHTML=`<div class="ah-drawer-header"><h2>${esc(l.search)}</h2><button type="button" class="ah-close" aria-label="${esc(l.close)}">×</button></div><div class="ah-drawer-content"><input type="search" aria-label="${esc(l.search)}" placeholder="${esc(l.searchPlaceholder)}"><div data-ah-results></div></div>`;doc.body.append(searchDialog);
+ const input=searchDialog.querySelector('input');const results=searchDialog.querySelector('[data-ah-results]');
+ function searchResults(){const q=input.value.trim().toLocaleLowerCase();results.replaceChildren(...products.filter(p=>Object.values(p.t).some(t=>(t.name+' '+t.shortDescription).toLocaleLowerCase().includes(q))).map(p=>{const a=el('a','ah-line');a.href=link(p);a.innerHTML=`<img src="${pic(p)}" alt=""><strong>${esc(p.t[lang].name)}</strong>`;return a}))}input.addEventListener('input',searchResults);searchDialog.querySelector('button').onclick=()=>searchDialog.close();search.onclick=()=>{searchResults();if(typeof searchDialog.showModal==='function'){searchDialog.showModal();input.focus()}else w.location.href=all};
+ const route=root.dataset.route||'';const legacy=String(w.location.hash||'').slice(1);const productRoute=legacy.startsWith('product/')?legacy:route;const p=productRoute.startsWith('product/')?products.find(x=>x.slug===productRoute.slice(8)):null;
+ if(p){sticky=el('div','ah-sticky');sticky.dataset.product=p.id;sticky.innerHTML=`<bdi>${money(price(p))}</bdi><button class="ah-button" type="button" data-cart-add="${p.id}">${esc(l.add)}</button>`;doc.body.append(sticky)}
+ function cleanup(){w.clearInterval(timer);notice.remove();shell?.remove();drawer?.remove();sticky?.remove();search.remove();searchDialog.remove();holidayNav.remove();originalNav?.classList.remove('ah-original-nav');style.remove();if(hero){hero.hidden=originalHidden;hero.style.display=''}nodes.forEach(([n,d])=>n.style.display=d);root.classList.remove('ah-active');cartTrigger?.removeEventListener('click',onCart);doc.removeEventListener('click',onAdd,true);doc.removeEventListener('aromify-cart-change',draw);w.removeEventListener('storage',draw)}
+ draw();count();if(w.location.hash==='#ah-gift-builder'&&shell)w.requestAnimationFrame(()=>doc.getElementById('ah-gift-builder')?.scrollIntoView({block:'start'}));timer=w.setInterval(count,15000);if(apiConfigured)getPrices().then(value=>{prices=value||{};draw()}).catch(()=>{});
 }
 
-export function mountWinter(doc = document) {
-  const hero = doc.querySelector('#view-home .hero');
-  if (!hero || doc.getElementById('aromify-winter-banner')) return;
-  const initial = winterState();
-  if (!initial.active) return;
-  const win = doc.defaultView;
-  const copies = {
-    ar: { kicker:'موسم الشتاء · 2027', title:'دفء الشتاء يبدأ برائحة جميلة', description:'اكتشف أجواء الأعياد مع تشكيلة أروميفاي العطرية.', cta:'اكتشف العروض', days:'يوم', hours:'ساعة', minutes:'دقيقة', countdown:'الوقت المتبقي لرأس السنة', happy:'كل عام وأنتم بخير!', pause:'إيقاف الثلج', play:'تشغيل الثلج', href:'/offers-ar.html' },
-    he: { kicker:'עונת החורף · 2027', title:'החורף מתחיל בניחוח נפלא', description:'גלו את אווירת החגים עם קולקציית הניחוחות של Aromify.', cta:'לכל המבצעים', days:'ימים', hours:'שעות', minutes:'דקות', countdown:'הספירה לאחור לשנה החדשה', happy:'שנה אזרחית טובה!', pause:'עצירת השלג', play:'הפעלת השלג', href:'/offers.html' },
-    en: { kicker:'WINTER EDIT · 2027', title:'Make winter smell wonderful', description:'Bring the warmth of the festive season home with Aromify.', cta:'Explore offers', days:'days', hours:'hours', minutes:'minutes', countdown:'Countdown to the New Year', happy:'Happy New Year!', pause:'Pause snow', play:'Play snow', href:'/offers-en.html' }
-  };
-  const t = copies[doc.documentElement.lang] || copies.en;
-  const css = `
-html.aromify-winter #site-header {border-bottom-color:#b8a278}
-html.aromify-winter .hero {background:radial-gradient(ellipse at 85% 15%,#fff 0,transparent 55%),linear-gradient(120deg,#e8efed,#f6f3eb 57%,#dce8df)}
-html.aromify-winter .hero-visual {background:radial-gradient(ellipse at 50% 40%,#fff 0,#e6eeea 58%,#c8dbd2 100%);border-color:#b9cfc5}
-#aromify-winter-banner {position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 12% 100%,#41675c 0,transparent 60%),linear-gradient(125deg,#142f2a,#234c40);color:#fff;padding:20px clamp(16px,4vw,52px);border-block:1px solid #bda573}
-#aromify-winter-banner * {box-sizing:border-box}
-.aw-inner {max-width:1176px;margin:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(12px,2.5vw,32px)}
-.aw-tree {display:block;width:100px;height:112px;filter:drop-shadow(0 6px 12px #071b1670)}
-.aw-kicker {font:600 11px/1.5 Inter,Arial,sans-serif;letter-spacing:.13em;color:#f2d9a3;margin:0 0 6px}
-.aw-title {font-size:clamp(20px,2.5vw,30px);line-height:1.4;font-weight:600;margin:0;color:#fff}
-.aw-description {font-size:14px;line-height:1.7;margin:6px 0 12px;color:#e0e9e2}
-.aw-action {display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 15px;border-radius:7px;background:#efd9ab;color:#18372c!important;font-size:13px;font-weight:700;text-decoration:none}
-.aw-action:hover {background:#fff0ce}
-.aw-clock {text-align:center;padding:8px 12px;border:1px solid #dfceaa66;background:#ffffff0c;border-radius:12px;min-width:200px}
-.aw-clock-label {display:block;font-size:12px;line-height:1.5;color:#f0dfba;margin-bottom:7px}
-.aw-units {display:flex;justify-content:center;gap:12px;direction:ltr}
-.aw-unit {min-width:44px;text-align:center}
-.aw-unit strong {display:block;font:600 25px/1.2 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;color:#fff}
-.aw-unit small {display:block;font-size:11px;color:#e0e9e2;white-space:nowrap}
-.aw-toggle {display:inline-block;margin-top:8px;background:transparent;border:0;color:#f0dfba;font:inherit;font-size:12px;line-height:1.5;text-decoration:underline;cursor:pointer;padding:5px}
-#aromify-winter-banner :focus-visible {outline:2px solid #fff;outline-offset:3px}
-.aw-snow {position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
-.aw-flake {position:absolute;top:-12px;left:var(--x);width:var(--s);height:var(--s);background:#fff;border-radius:50%;opacity:0;box-shadow:0 0 5px #fff8;animation:aw-fall var(--duration) var(--delay) linear infinite}
-@keyframes aw-fall {0%{transform:translate3d(0,-12px,0);opacity:0}12%{opacity:.85}85%{opacity:.6}100%{transform:translate3d(34px,var(--travel,700px),0);opacity:0}}
-html.aw-paused .aw-snow {display:none}
-@media(max-width:859px){.aw-inner{grid-template-columns:68px minmax(0,1fr);gap:12px}.aw-tree{width:68px;height:88px}.aw-clock{grid-column:1/-1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 16px;padding:9px}.aw-clock-label{margin:0}.aw-units{gap:9px}.aw-unit strong{font-size:20px}.aw-toggle{margin:0}.aw-description{font-size:12px}.aw-title{font-size:20px}.aw-kicker{letter-spacing:.06em}.aw-snow{--travel:950px}}
-@media(prefers-reduced-motion:reduce){.aw-snow,.aw-toggle{display:none!important}}
-`;
-  const style = doc.createElement('style');
-  style.id = 'aromify-winter-style';
-  style.textContent = css;
-  const banner = doc.createElement('section');
-  banner.id = 'aromify-winter-banner';
-  banner.setAttribute('aria-label', t.kicker);
-  banner.innerHTML = `<div class="aw-inner">
-<svg class="aw-tree" viewBox="0 0 100 116" aria-hidden="true" focusable="false">
-<ellipse cx="50" cy="105" rx="40" ry="6" fill="#102b24" opacity=".5"/>
-<rect x="44" y="84" width="12" height="16" rx="2" fill="#ae8557"/>
-<path d="M50 12 25 49h12L15 75h15L8 95h84L70 75h15L63 49h12Z" fill="#4a8267" stroke="#a0c3a6" stroke-width="1.4" stroke-linejoin="round"/>
-<path d="m50 12 25 37H63l22 26H70l22 20H50Z" fill="#2f5949" opacity=".75"/>
-<path d="M27 49q22 13 44 0M20 75q30 13 60 0M34 34q16 8 32 0" fill="none" stroke="#f2d59a" stroke-width="2" stroke-linecap="round"/>
-<g fill="#f5e0ac"><circle cx="39" cy="54" r="3"/><circle cx="62" cy="67" r="3"/><circle cx="30" cy="83" r="3"/><circle cx="70" cy="86" r="3"/><circle cx="49" cy="77" r="2.5"/></g>
-<g fill="#f3f8f2"><circle cx="48" cy="42" r="2.5"/><circle cx="23" cy="70" r="2"/><circle cx="56" cy="91" r="2"/></g>
-<path d="m50 2 3 8 9 1-7 5 2 8-7-5-7 5 2-8-7-5 9-1Z" fill="#f6d894"/>
-<rect x="6" y="92" width="22" height="15" rx="2" fill="#bf9d69"/><path d="M17 92v15M6 98h22" stroke="#fff1cb" stroke-width="2"/>
-<rect x="72" y="96" width="20" height="12" rx="2" fill="#a35b52"/><path d="M82 96v12M72 101h20" stroke="#f5dca9" stroke-width="2"/>
-</svg>
-<div><p class="aw-kicker">${t.kicker}</p><h2 class="aw-title">${t.title}</h2><p class="aw-description">${t.description}</p><a class="aw-action" href="${t.href}">${t.cta}<span aria-hidden="true">✦</span></a></div>
-<div class="aw-clock"><span class="aw-clock-label">${t.countdown}</span><div class="aw-units">${['days','hours','minutes'].map(key=>`<span class="aw-unit"><strong data-aw-unit="${key}">00</strong><small>${t[key]}</small></span>`).join('')}</div><button class="aw-toggle" type="button">${t.pause}</button></div>
-</div>`;
-  const snow = doc.createElement('div');
-  snow.className = 'aw-snow';
-  snow.setAttribute('aria-hidden','true');
-  for (let i=0; i<20; i++) {
-    const flake = doc.createElement('span');
-    flake.className='aw-flake';
-    flake.style.cssText = `--x:${(i*37.7)%100}%;--s:${3+i%5}px;--duration:${7+i%6}s;--delay:-${i*.83}s`;
-    snow.append(flake);
-  }
-  const root = doc.documentElement;
-  const toggle = banner.querySelector('.aw-toggle');
-  const label = banner.querySelector('.aw-clock-label');
-  const units = banner.querySelector('.aw-units');
-  const values = [...banner.querySelectorAll('[data-aw-unit]')];
-  let paused = false;
-  try { paused = win.sessionStorage.getItem('aromify-winter-paused') === '1'; } catch {}
-  function setPaused(value) {
-    paused=value;
-    root.classList.toggle('aw-paused', paused);
-    toggle.textContent=paused?t.play:t.pause;
-  }
-  toggle.addEventListener('click', () => {
-    setPaused(!paused);
-    try { win.sessionStorage.setItem('aromify-winter-paused',paused?'1':'0'); } catch {}
-  });
-  let timer;
-  function refresh() {
-    const state=winterState();
-    if(!state.active){
-      win.clearInterval(timer);
-      doc.removeEventListener('visibilitychange', refresh);
-      banner.remove();snow.remove();style.remove();
-      root.classList.remove('aromify-winter','aw-paused');
-      return;
-    }
-    label.textContent=state.newYear?t.happy:t.countdown;
-    units.hidden=state.newYear;
-    // The display rule on the container must not override the hidden attribute.
-    units.style.display=state.newYear?'none':'';
-    for(const el of values)el.textContent=String(state[el.dataset.awUnit]).padStart(2,'0');
-  }
-  doc.head.append(style);
-  hero.before(banner);
-  hero.append(snow);
-  root.classList.add('aromify-winter');
-  setPaused(paused);
-  refresh();
-  timer=win.setInterval(refresh, 15000);
-  doc.addEventListener('visibilitychange',refresh);
-}
-
-// Also boot when loaded directly from a homepage, independently of the main app.
-if (typeof document !== 'undefined') {
-  const boot = () => mountWinter(document);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
-  else boot();
-}
+if(typeof document!=='undefined'){const boot=()=>mountWinter(document);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();}
