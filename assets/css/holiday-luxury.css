@@ -80,3 +80,7 @@ html[dir=rtl] .ah-drawer{inset:0 auto 0 0}
 .ah-sticky{display:none}
 @media(max-width:800px){.ah-hero{grid-template-columns:1fr;gap:12px;padding:24px 18px 38px}.ah-hero-copy{padding:22px}.ah-art{min-height:275px}.ah-art img{height:250px}.ah-orbit{inset:2% 9%}.ah-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ah-section{padding:35px 16px}.ah-category,.ah-category img{min-height:150px;height:175px}.ah-steps{grid-template-columns:1fr}.ah-trust{grid-template-columns:1fr 1fr}.ah-card-body{padding:10px}.ah-card-body h3{font-size:17px}.ah-sticky{position:fixed;z-index:40;bottom:0;inset-inline:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#faf7f2;border-top:1px solid #c6c6b5;display:flex;align-items:center;gap:12px;justify-content:space-between}.ah-sticky .ah-button{flex:1}html.ah-active:has(.ah-sticky) body{padding-bottom:80px}}
 @media(prefers-reduced-motion:reduce){.ah-snow,.ah-pause{display:none!important}.ah-shell *, .ah-drawer *{transition:none!important;animation:none!important}}
+
+html.ah-active .ah-original-nav{display:none!important}
+.ah-gift{scroll-margin-top:100px}
+@media(max-width:859px){html.ah-active .ah-nav{display:none!important}}
