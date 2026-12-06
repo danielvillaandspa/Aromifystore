@@ -30,6 +30,7 @@ export function mountWinter(doc=document){
  const holidayNav=el("nav","nav-links ah-nav");holidayNav.setAttribute("aria-label",l.season);
  holidayNav.innerHTML=[[all,{en:"Shop all",ar:"كل المنتجات",he:"כל המוצרים"}[lang]],[offers,l.cat[1]],[home+"#fragrances-section",l.cat[2]],[home+"#ah-gift-builder",l.gift]].map(([href,label])=>`<a class="nav-link" href="${href}">${esc(label)}</a>`).join("");
  if(originalNav){originalNav.classList.add("ah-original-nav");originalNav.after(holidayNav)}
+ holidayNav.addEventListener('click',e=>{const a=e.target.closest('a');if(!a||!a.hash)return;const section=doc.getElementById(a.hash.slice(1));if(section&&doc.querySelector('#view-home.active')){e.preventDefault();section.scrollIntoView({block:'start'});}});
  if(main)main.prepend(notice);
  let timer=0,paused=false,shell=null,drawer=null,sticky=null,originalHidden=false,prices={};
  const nodes=[];
@@ -74,7 +75,7 @@ export function mountWinter(doc=document){
  const route=root.dataset.route||'';const legacy=String(w.location.hash||'').slice(1);const productRoute=legacy.startsWith('product/')?legacy:route;const p=productRoute.startsWith('product/')?products.find(x=>x.slug===productRoute.slice(8)):null;
  if(p){sticky=el('div','ah-sticky');sticky.dataset.product=p.id;sticky.innerHTML=`<bdi>${money(price(p))}</bdi><button class="ah-button" type="button" data-cart-add="${p.id}">${esc(l.add)}</button>`;doc.body.append(sticky)}
  function cleanup(){w.clearInterval(timer);notice.remove();shell?.remove();drawer?.remove();sticky?.remove();search.remove();searchDialog.remove();holidayNav.remove();originalNav?.classList.remove('ah-original-nav');style.remove();if(hero){hero.hidden=originalHidden;hero.style.display=''}nodes.forEach(([n,d])=>n.style.display=d);root.classList.remove('ah-active');cartTrigger?.removeEventListener('click',onCart);doc.removeEventListener('click',onAdd,true);doc.removeEventListener('aromify-cart-change',draw);w.removeEventListener('storage',draw)}
- draw();count();timer=w.setInterval(count,15000);if(apiConfigured)getPrices().then(value=>{prices=value||{};draw()}).catch(()=>{});
+ draw();count();if(w.location.hash==='#ah-gift-builder'&&shell)w.requestAnimationFrame(()=>doc.getElementById('ah-gift-builder')?.scrollIntoView({block:'start'}));timer=w.setInterval(count,15000);if(apiConfigured)getPrices().then(value=>{prices=value||{};draw()}).catch(()=>{});
 }
 
 if(typeof document!=='undefined'){const boot=()=>mountWinter(document);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();}
