@@ -561,5 +561,5 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Optional seasonal decoration: never block the storefront or the offline SEO build.
 if (!window.__build) {
-  import('./winter-2027.js?v=20261206').then(({ mountWinter }) => mountWinter()).catch(() => {});
+  import('./winter-2027.js?v=20261206-luxury').then(({ mountWinter }) => mountWinter()).catch(() => {});
 }
