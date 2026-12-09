@@ -1,6 +1,9 @@
 import { getPrices, apiConfigured, money } from './store-api.js';
 import { readCart, setQuantity, maxQuantity } from './cart-state.js';
 
+let trackVisitor=()=>{};
+import('./visitor-measurement.js').then(m=>{trackVisitor=m.trackVisitor;}).catch(()=>{});
+
 const labels = {
   he: { added: 'נוסף לסל', limit: 'הכמות המרבית בסל', failed: 'שמירת הסל נכשלה' },
   ar: { added: 'تمت الإضافة للسلة', limit: 'وصلت للحد الأقصى في السلة', failed: 'تعذر حفظ السلة' },
@@ -21,7 +24,9 @@ document.addEventListener('click', (event) => {
   const id = button.dataset.cartAdd;
   const quantity = readCart()[id] || 0;
   const copy = labels[document.documentElement.lang] || labels.he;
-  const message = quantity >= maxQuantity ? copy.limit : setQuantity(id, quantity + 1) ? copy.added : copy.failed;
+  const added=quantity<maxQuantity&&setQuantity(id,quantity+1);
+  const message = quantity >= maxQuantity ? copy.limit : added ? copy.added : copy.failed;
+  if(added)trackVisitor('add_to_cart',id);
   const original = button.textContent;
   button.textContent = message;
   button.disabled = true;
