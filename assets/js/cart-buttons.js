@@ -64,7 +64,7 @@ mountCustomerSupport();
 // Google Tag Manager: basic consent mode, analytics only. Never load on admin or checkout.
 function mountGoogleMeasurement(){
   if(window.__build||navigator.globalPrivacyControl||!['shoparomify.store','www.shoparomify.store'].includes(location.hostname)||/cart|checkout|admin/i.test(location.pathname))return;
-  const key='aromify-google-analytics-consent-v1',id='GTM-NH5CZLRT';
+  const key='aromify-google-analytics-consent-v1',id='GTM-N9QPPGH4';
   const copy={ar:['إحصاءات Google','هل تسمح بقياس استخدام المتجر عبر Google Analytics؟','موافق','رفض'],he:['מדידה באמצעות Google','האם לאפשר מדידת השימוש בחנות באמצעות Google Analytics?','אישור','דחייה'],en:['Google analytics','Allow Google Analytics to measure use of this store?','Allow','Decline']};
   const lang=()=>Object.hasOwn(copy,document.documentElement.lang)?document.documentElement.lang:'he';
   if(document.getElementById('aromify-google-consent'))return;
