@@ -59,3 +59,34 @@ function mountCustomerSupport(){
   update();target.append(a);new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 }
 mountCustomerSupport();
+
+
+// Google Tag Manager: basic consent mode, analytics only. Never load on admin or checkout.
+function mountGoogleMeasurement(){
+  if(window.__build||navigator.globalPrivacyControl||!['shoparomify.store','www.shoparomify.store'].includes(location.hostname)||/cart|checkout|admin/i.test(location.pathname))return;
+  const key='aromify-google-analytics-consent-v1',id='GTM-NH5CZLRT';
+  const copy={ar:['إحصاءات Google','هل تسمح بقياس استخدام المتجر عبر Google Analytics؟','موافق','رفض'],he:['מדידה באמצעות Google','האם לאפשר מדידת השימוש בחנות באמצעות Google Analytics?','אישור','דחייה'],en:['Google analytics','Allow Google Analytics to measure use of this store?','Allow','Decline']};
+  const lang=()=>Object.hasOwn(copy,document.documentElement.lang)?document.documentElement.lang:'he';
+  if(document.getElementById('aromify-google-consent'))return;
+  const footer=document.querySelector('.footer-contact')||document.querySelector('footer');if(!footer)return;
+  let loaded=false;
+  function consent(granted){
+    window.dataLayer=window.dataLayer||[];
+    function gtag(){window.dataLayer.push(arguments);}
+    if(!loaded){
+      if(!granted)return;
+      gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+      gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+      window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
+      const script=document.createElement('script');script.async=true;script.src='https://www.googletagmanager.com/gtm.js?id='+id;script.id='aromify-gtm';document.head.append(script);loaded=true;
+    }else{gtag('consent','update',{analytics_storage:granted?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});}
+  }
+  const details=document.createElement('details');details.id='aromify-google-consent';const title=document.createElement('summary'),text=document.createElement('p'),yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';yes.className='btn btn-gold';no.className='btn btn-ghost';
+  details.append(title,text,yes,no);footer.append(details);
+  function labels(){[title,text,yes,no].forEach((n,i)=>n.textContent=copy[lang()][i]);}
+  labels();new MutationObserver(labels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  try{const preference=localStorage.getItem(key);details.open=preference===null;if(preference==='yes')consent(true);}catch{}
+  yes.onclick=()=>{try{localStorage.setItem(key,'yes');consent(true);details.open=false;}catch{}};
+  no.onclick=()=>{try{localStorage.setItem(key,'no');consent(false);details.open=false;if(loaded)location.reload();}catch{}};
+}
+mountGoogleMeasurement();
