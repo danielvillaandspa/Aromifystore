@@ -49,3 +49,13 @@ if (apiConfigured) {
     new MutationObserver(renderPrices).observe(document.body, { childList: true, subtree: true });
   }).catch(() => {}); // Keep the published prices if the price service is unavailable.
 }
+
+// Customer support link: no tracking, no admin assets, no changes to checkout.
+function mountCustomerSupport(){
+  const target=document.querySelector('.footer-contact')||document.querySelector('footer');
+  if(!target||document.getElementById('aromify-live-support'))return;
+  const a=document.createElement('a');a.id='aromify-live-support';a.className='btn btn-gold';a.target='_blank';a.rel='noopener noreferrer';
+  const update=()=>{const lang=['ar','he','en'].includes(document.documentElement.lang)?document.documentElement.lang:'he';a.href='https://chat.shoparomify.store/?lang='+lang;a.textContent={ar:'محادثة الدعم المباشرة',he:'צ׳אט שירות לקוחות',en:'Live customer support'}[lang];};
+  update();target.append(a);new MutationObserver(update).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+}
+mountCustomerSupport();
