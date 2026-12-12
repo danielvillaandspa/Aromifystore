@@ -7,7 +7,7 @@ const allowed=()=>{try{return !navigator.globalPrivacyControl&&localStorage.getI
 function landing(){const route=document.documentElement.dataset.route||location.pathname;return /cart/i.test(route)?'cart':/product\//i.test(route)?'product':/products/i.test(route)?'products':/offer/i.test(route)?'offers':route==='/'||/home|index/i.test(route)?'home':'other';}
 function source(){try{const h=new URL(document.referrer).hostname;if(h===location.hostname)return 'direct';if(/(^|\.)(facebook\.com|instagram\.com|t\.co|tiktok\.com)$/.test(h))return 'social';if(/(^|\.)(google\.[a-z.]+|bing\.com)$/.test(h))return 'search';return 'referral';}catch{return 'direct';}}
 export function trackVisitor(name,product=null){
- try{if(!allowed())return;
+ try{if(window.__build||!allowed())return;
  let id=sessionStorage.getItem(session);if(!id){id=crypto.randomUUID();sessionStorage.setItem(session,id);}
  let first;try{first=JSON.parse(sessionStorage.getItem(entry));}catch{}
  if(!first){first={landing:landing(),source:source()};sessionStorage.setItem(entry,JSON.stringify(first));}
@@ -15,12 +15,13 @@ export function trackVisitor(name,product=null){
  }catch{}
 }
 let pageSent=false;
-function page(){if(pageSent||!allowed())return;pageSent=true;trackVisitor('page_view');if(landing()==='product'){const id=document.querySelector('[data-cart-add]')?.dataset.cartAdd;if(id)trackVisitor('product_view',id);}}
+function page(){if(pageSent||!allowed())return;pageSent=true;trackVisitor('page_view');if(landing()==='product'){const id=document.querySelector('#product-detail-content [data-cart-add]')?.dataset.cartAdd;if(id)trackVisitor('product_view',id);}}
 function mount(){
  if(navigator.globalPrivacyControl||window.__build||!document.body||document.getElementById('aromify-measurement'))return;
  const panel=document.createElement('details');panel.id='aromify-measurement';panel.className='footer-col';const summary=document.createElement('summary'),body=document.createElement('div'),title=document.createElement('strong'),text=document.createElement('p'),actions=document.createElement('div'),yes=document.createElement('button'),no=document.createElement('button');
  yes.type=no.type='button';yes.className='btn btn-gold';no.className='btn btn-ghost';actions.append(yes,no);body.append(title,text,actions);panel.append(summary,body);
- const footer=document.querySelector('.footer-grid')||document.querySelector('footer')||document.body;footer.append(panel);
+ const footer=document.querySelector('.footer-grid')||document.querySelector('footer')||document.querySelector('main')||document.body;footer.append(panel);
+ if(landing()==='cart'){panel.classList.add('store-note');yes.className=no.className='store-button';}
  function labels(){const c=copy[lang()];[title,text,yes,no,summary].forEach((n,i)=>n.textContent=c[i]);}
  labels();new MutationObserver(labels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  try{panel.open=localStorage.getItem(key)===null;}catch{panel.open=false;}

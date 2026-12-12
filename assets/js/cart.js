@@ -4,6 +4,10 @@ import { effectivePrice } from './offers.js';
 import { readCart, setQuantity, maxQuantity } from './cart-state.js';
 import { apiConfigured, getPrices, request, money } from './store-api.js';
 
+// Keep the quote and WhatsApp flow usable even when optional measurement is blocked.
+let trackVisitor = () => {};
+import('./visitor-measurement.js').then(m => { trackVisitor = m.trackVisitor; }).catch(() => {});
+
 const locales = {
   he: {
     title: 'סל הקניות', intro: 'בדקו את הכמויות ושלחו בקשת הזמנה לצוות AromifyStore ב-WhatsApp.', offers: 'חזרה למבצעים',
@@ -137,6 +141,7 @@ async function verify() {
   try {
     const quote = await request('/quote', { method: 'POST', body: { items: selection, ...(code && { code }) } });
     if (attempt !== revision) return;
+    trackVisitor('checkout'); // A verified quote is never a paid order.
     byId('subtotal').textContent = money(quote.subtotal);
     byId('discount').textContent = money(quote.discount);
     byId('discount-row').hidden = !quote.discount;
